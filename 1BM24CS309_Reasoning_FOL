@@ -1,0 +1,87 @@
+def unify(x, y, subs=None):
+if subs is None:
+subs = {}
+
+if x == y:
+return subs
+
+if x.startswith("?"):
+if x in subs:
+return unify(subs[x], y, subs) subs[x] = y
+return subs
+
+if y.startswith("?"):
+return unify(y, x, subs) return None
+
+def substitute(literal, subs):
+neg, pred, args = literal
+return (neg, pred, tuple(subs.get(a, a) for a in args))
+
+
+
+def resolve(c1, c2):
+for i, l1 in enumerate(c1):
+for j, l2 in enumerate(c2):
+if l1[0] != l2[0] and l1[1] == l2[1]:
+if len(l1[2]) != len(l2[2]): continue
+
+subs = {}
+
+for a, b in zip(l1[2], l2[2]): subs = unify(a, b, subs)
+if subs is None:
+break
+
+if subs is not None:
+result = [ substitute(lit, subs)
+for k, lit in enumerate(c1) if k != i
+]
+
+result += [ substitute(lit, subs)
+for k, lit in enumerate(c2) if k != j
+]
+
+return result return None
+
+C1 = [
+(True, "food", ("?x",)),
+(False, "likes", ("John", "?x"))
+]
+
+C2 = [
+(True, "eats", ("?y", "?z")),
+(False, "killed", ("?y",)),
+(False, "food", ("?z",))
+]
+
+C3 = [
+(False, "eats", ("Anil", "Peanuts"))
+]
+
+C4 = [
+(False, "alive", ("Anil",))
+]
+C5 = [
+(True, "alive", ("?x",)),
+(True, "killed", ("?x",))
+]
+
+C6 = [
+(True, "likes", ("John", "Peanuts"))
+]
+
+print("Resolution Proof:\n")
+
+r1 = resolve(C1, C6) print("Step 1:", r1)
+
+r2 = resolve(C2, C3) print("Step 2:", r2)
+
+r3 = resolve(C5, C4) print("Step 3:", r3)
+
+r4 = resolve(r2, r3) print("Step 4:", r4)
+
+r5 = resolve(r1, r4) print("Step 5:", r5)
+
+if r5 == []:
+print("\nEmpty Clause Obtained") print("Hence, John likes Peanuts is PROVED.")
+else:
+print("\nResolution Failed")
